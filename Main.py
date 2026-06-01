@@ -2,6 +2,8 @@ import os
 import telebot
 from telebot import types
 import sqlite3
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import threading
 
 # التوكن الخاص بك
 TOKEN = '8372318766:AAGyedBJsbApJbqxXu4DxhauriBP3gMS6uI'
@@ -22,7 +24,7 @@ def send_welcome(message):
     btn = types.InlineKeyboardButton("📅 حجز موعد استشارة/تدريب", callback_data='book')
     markup.add(btn)
     bot.send_message(message.chat.id, 
-                     "أهلاً بك! هذا النظام مخصص لجدولة وحجز المواعيد.\nاضغط على الزر بالأسفل للبدء:", 
+                     "أهلاً بك! هذا نظام مخصص لجدولة وحجز المواعيد.\nاضغط على الزر بالأسفل للبدء:", 
                      reply_markup=markup)
 
 @bot.callback_query_handler(func=lambda call: call.data == 'book')
@@ -63,7 +65,21 @@ def process_phone_step(message):
     txt = f"✅ تم تأكيد حجزك بنجاح!\n\n👤 الاسم: {name}\n📞 الهاتف: {phone}\n📅 اليوم: {date}\n⏰ الوقت: {time}\n\nسنتواصل معك قريباً."
     bot.send_message(chat_id, txt)
 
+# خادم ويب وهمي لتخطي نظام Render المجاني
+class WebServer(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-type", "text/html")
+        self.end_headers()
+        self.wfile.write(b"Bot is running...")
+
+def run_web_server():
+    port = int(os.environ.get("PORT", 8080))
+    server = HTTPServer(('0.0.0.0', port), WebServer)
+    server.serve_forever()
+
 if __name__ == '__main__':
+    # تشغيل خادم الويب في خلفية الكود
+    threading.Thread(target=run_web_server, daemon=True).start()
     print("البوت ينطلق الآن بنجاح...")
     bot.infinity_polling()
-  
